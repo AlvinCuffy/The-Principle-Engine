@@ -11,8 +11,8 @@ export const SermonsPage: React.FC = () => (
              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                 <PlayCircle className="w-12 h-12 text-white drop-shadow-lg" />
              </div>
-             {/* Used stable Unsplash IDs instead of source.unsplash.com redirects to prevent connection errors */}
-             <img src={`https://images.unsplash.com/photo-1438232992991-995b7058bbb3?auto=format&fit=crop&w=800&q=80&ixlib=rb-4.0.3`} alt="Sermon" className="w-full h-full object-cover" />
+             {/* Fixed: Use direct image URL instead of redirect to prevent connection errors */}
+             <img src={`https://images.unsplash.com/photo-1438232992991-995b7058bbb3?auto=format&fit=crop&w=800&q=80`} alt="Sermon" className="w-full h-full object-cover" />
           </div>
           <div className="p-6">
             <span className="text-xs font-bold text-brand-500 uppercase tracking-wider mb-2 block">Sunday Service</span>
