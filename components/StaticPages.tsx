@@ -11,7 +11,7 @@ export const SermonsPage: React.FC = () => (
              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                 <PlayCircle className="w-12 h-12 text-white drop-shadow-lg" />
              </div>
-             <img src={`https://source.unsplash.com/random/800x600?church,preaching&sig=${i}`} alt="Sermon" className="w-full h-full object-cover" />
+             <img src={`https://images.unsplash.com/photo-1438232992991-995b7058bbb3?auto=format&fit=crop&w=800&q=80`} alt="Sermon" className="w-full h-full object-cover" />
           </div>
           <div className="p-6">
             <span className="text-xs font-bold text-brand-500 uppercase tracking-wider mb-2 block">Sunday Service</span>
@@ -62,7 +62,7 @@ export const BlogPage: React.FC = () => (
         {[1, 2, 3].map((i) => (
           <article key={i} className="bg-white rounded-lg shadow-md overflow-hidden flex flex-col md:flex-row">
              <div className="md:w-1/3 h-48 md:h-auto bg-gray-200">
-               <img src={`https://source.unsplash.com/random/800x600?writing,bible&sig=${i}`} alt="Blog" className="w-full h-full object-cover" />
+               <img src={`https://images.unsplash.com/photo-1455849318743-b2233052fcff?auto=format&fit=crop&w=800&q=80`} alt="Blog" className="w-full h-full object-cover" />
              </div>
              <div className="p-8 md:w-2/3 flex flex-col justify-center">
                <span className="text-brand-500 text-xs font-bold uppercase tracking-wider mb-2">Theological Deep Dive</span>
