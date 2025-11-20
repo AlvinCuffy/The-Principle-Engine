@@ -79,10 +79,17 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [currentQuery, setCurrentQuery] = useState('');
 
+  // Debug logging to ensure preview is updating
+  useEffect(() => {
+    console.log("The Principle Engine: Preview Reloaded");
+  }, []);
+
   // Router Logic: Listen to Hash Changes
   useEffect(() => {
     const handleHashChange = async () => {
       const hash = window.location.hash;
+      const decoded = decodeURIComponent(hash.substring(1)); // Remove #
+      
       setError(null);
 
       // 1. Explicit Static Pages
@@ -93,7 +100,7 @@ export default function App() {
       
       // 2. Explicit Home Page
       // If hash is empty, or explicitly #home, go to landing page
-      if (!hash || hash === '#home' || hash === '#') {
+      if (!hash || hash === '#home' || hash === '#' || decoded === '') {
         setActivePage('home');
         return;
       }
@@ -103,10 +110,8 @@ export default function App() {
       if (hash === '#ai') {
         setActivePage('ai');
         setViewMode('detail');
-        // We can keep previous data or reset. Let's reset if we came from Home.
-        // But if we are just clicking the tab, maybe keep it. 
-        // For now, standard behavior:
-        if (activePage === 'home') {
+        // If we just arrived at #ai without context, ensure we have default data or cleared state
+        if (activePage !== 'ai') {
            setPrincipleData(DEFAULT_DATA);
            setCategoryData(null);
         }
@@ -115,8 +120,6 @@ export default function App() {
 
       // 4. Deep Links (Topic or Question) - These effectively load the AI Page
       setActivePage('ai'); // Highlight "Biblical AI" tab
-
-      const decoded = decodeURIComponent(hash.substring(1)); // Remove #
       
       try {
         // Topic Route (#topic/Marriage)
@@ -187,7 +190,7 @@ export default function App() {
     window.addEventListener('hashchange', handleHashChange);
     handleHashChange();
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [categoryData]); // added dependency to prevent stale state in complex flows
+  }, [categoryData, activePage]);
 
   const navigateToSearch = (query: string) => {
     const queryLower = query.toLowerCase().trim();
@@ -214,7 +217,10 @@ export default function App() {
   const handleRetry = () => {
     setError(null);
     if (currentQuery) {
-       window.location.reload(); 
+       // Soft retry by re-triggering hash change logic
+       const hash = window.location.hash;
+       window.location.hash = '';
+       setTimeout(() => { window.location.hash = hash; }, 10);
     } else {
        window.location.hash = '#ai';
     }
