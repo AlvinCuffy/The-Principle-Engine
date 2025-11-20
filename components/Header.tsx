@@ -1,7 +1,18 @@
 import React from 'react';
 import { BookOpen, Menu, Search } from 'lucide-react';
 
-export const Header: React.FC = () => {
+interface HeaderProps {
+  activePage: string;
+}
+
+export const Header: React.FC<HeaderProps> = ({ activePage }) => {
+  const getLinkClass = (pageName: string) => {
+    const isActive = activePage === pageName;
+    return isActive 
+      ? "text-brand-500 border-b-2 border-brand-500 pb-1" 
+      : "hover:text-brand-500 transition-colors pb-1 border-b-2 border-transparent";
+  };
+
   return (
     <header className="bg-white text-gray-900 shadow-sm sticky top-0 z-50">
       <div className="container mx-auto px-4 md:px-6 h-20 flex items-center justify-between">
@@ -23,18 +34,18 @@ export const Header: React.FC = () => {
 
         {/* Desktop Nav */}
         <nav className="hidden md:flex items-center gap-8 text-sm font-bold uppercase tracking-wider text-gray-700">
-          <a href="#home" className="hover:text-brand-500 transition-colors">Home</a>
-          <a href="#sermons" className="hover:text-brand-500 transition-colors">Sermons</a>
-          <a href="#ministry" className="hover:text-brand-500 transition-colors">Ministry</a>
-          <a href="#ai" className="text-brand-500">Biblical AI</a>
-          <a href="#blog" className="hover:text-brand-500 transition-colors">Blog</a>
+          <a href="#home" className={getLinkClass('home')}>Home</a>
+          <a href="#sermons" className={getLinkClass('sermons')}>Sermons</a>
+          <a href="#ministry" className={getLinkClass('ministry')}>Ministry</a>
+          <a href="#ai" className={getLinkClass('ai')}>Biblical AI</a>
+          <a href="#blog" className={getLinkClass('blog')}>Blog</a>
         </nav>
 
         {/* Actions */}
         <div className="flex items-center gap-4">
-          <button className="hidden md:flex items-center justify-center w-10 h-10 text-gray-400 hover:text-brand-500 transition-colors">
+          <a href="#ai" className="hidden md:flex items-center justify-center w-10 h-10 text-gray-400 hover:text-brand-500 transition-colors" title="Search">
             <Search className="w-5 h-5" />
-          </button>
+          </a>
           <a href="#get-involved" className="bg-gray-900 hover:bg-brand-500 text-white px-6 py-2.5 text-xs font-bold uppercase tracking-widest rounded-sm transition-all duration-300 flex items-center">
             Get Involved
           </a>

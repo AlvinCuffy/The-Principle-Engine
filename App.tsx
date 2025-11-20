@@ -4,7 +4,7 @@ import { SearchSection } from './components/SearchSection';
 import { ContentDisplay } from './components/ContentDisplay';
 import { CategoryDisplay } from './components/CategoryDisplay';
 import { Footer } from './components/Footer';
-import { SermonsPage, MinistryPage, BlogPage, GetInvolvedPage } from './components/StaticPages';
+import { SermonsPage, MinistryPage, BlogPage, GetInvolvedPage, HomePage } from './components/StaticPages';
 import { generatePrincipleAdvice, generateCategoryContent } from './services/geminiService';
 import { PrincipleData, CategoryData } from './types';
 import { STATIC_TOPICS } from './data/topics';
@@ -49,7 +49,7 @@ const DEFAULT_DATA: PrincipleData = {
 };
 
 type ViewMode = 'detail' | 'category';
-type PageView = 'search' | 'sermons' | 'ministry' | 'blog' | 'get-involved';
+type PageView = 'home' | 'ai' | 'sermons' | 'ministry' | 'blog' | 'get-involved' | 'search_result';
 
 // Caching Helper Functions
 function getFromCache<T>(key: string): T | null {
@@ -70,7 +70,7 @@ function saveToCache(key: string, data: any) {
 }
 
 export default function App() {
-  const [activePage, setActivePage] = useState<PageView>('search');
+  const [activePage, setActivePage] = useState<PageView>('home');
   const [viewMode, setViewMode] = useState<ViewMode>('detail');
   const [principleData, setPrincipleData] = useState<PrincipleData | null>(DEFAULT_DATA);
   const [categoryData, setCategoryData] = useState<CategoryData | null>(null);
@@ -85,37 +85,41 @@ export default function App() {
       const hash = window.location.hash;
       setError(null);
 
-      // 1. Static Pages
+      // 1. Explicit Static Pages
       if (hash === '#sermons') { setActivePage('sermons'); return; }
       if (hash === '#ministry') { setActivePage('ministry'); return; }
       if (hash === '#blog') { setActivePage('blog'); return; }
       if (hash === '#get-involved') { setActivePage('get-involved'); return; }
       
-      // 2. Biblical AI / Search Engine (Default)
-      if (hash === '#ai') {
-        setActivePage('search');
-        // If we were deep in a topic/question, we might want to reset, or keep context?
-        // For now, #ai acts like Home
-        return;
-      }
-
-      // 3. Home / Default State
+      // 2. Explicit Home Page
+      // If hash is empty, or explicitly #home, go to landing page
       if (!hash || hash === '#home' || hash === '#') {
-        setActivePage('search');
-        setViewMode('detail');
-        setPrincipleData(DEFAULT_DATA);
-        setCurrentQuery('');
-        setCategoryData(null); 
+        setActivePage('home');
         return;
       }
 
-      // If we are here, we are in Search mode
-      setActivePage('search');
+      // 3. Biblical AI (Search Engine)
+      // If hash is #ai, go to the search tool
+      if (hash === '#ai') {
+        setActivePage('ai');
+        setViewMode('detail');
+        // We can keep previous data or reset. Let's reset if we came from Home.
+        // But if we are just clicking the tab, maybe keep it. 
+        // For now, standard behavior:
+        if (activePage === 'home') {
+           setPrincipleData(DEFAULT_DATA);
+           setCategoryData(null);
+        }
+        return;
+      }
+
+      // 4. Deep Links (Topic or Question) - These effectively load the AI Page
+      setActivePage('ai'); // Highlight "Biblical AI" tab
 
       const decoded = decodeURIComponent(hash.substring(1)); // Remove #
       
       try {
-        // 4. Topic Route (#topic/Marriage)
+        // Topic Route (#topic/Marriage)
         if (decoded.startsWith('topic/')) {
           const topicRaw = decoded.replace('topic/', '');
           const topicKey = topicRaw.toLowerCase();
@@ -141,7 +145,6 @@ export default function App() {
 
           // C. Fetch AI
           setIsLoading(true);
-          // Only fetch if not currently loaded
           if (!categoryData || categoryData.topic.toLowerCase() !== topicKey) {
             const result = await generateCategoryContent(topicRaw);
             setCategoryData(result);
@@ -151,13 +154,13 @@ export default function App() {
           setViewMode('category');
         } 
         
-        // 5. Question Route (#q/How do I...)
+        // Question Route (#q/How do I...)
         else if (decoded.startsWith('q/')) {
           const question = decoded.replace('q/', '');
           setCurrentQuery(question);
           const cacheKey = `q_${question.toLowerCase().replace(/\s+/g, '_')}`;
 
-          // A. Check Local Browser Cache
+          // Check Cache
           const cached = getFromCache<PrincipleData>(cacheKey);
           if (cached) {
              setPrincipleData(cached);
@@ -166,7 +169,7 @@ export default function App() {
              return;
           }
 
-          // B. Fetch AI
+          // Fetch AI
           setIsLoading(true);
           const result = await generatePrincipleAdvice(question);
           setPrincipleData(result);
@@ -181,24 +184,17 @@ export default function App() {
       }
     };
 
-    // Listen
     window.addEventListener('hashchange', handleHashChange);
-    
-    // Handle initial load
     handleHashChange();
-
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
+  }, [categoryData]); // added dependency to prevent stale state in complex flows
 
-  // Navigation Helpers
   const navigateToSearch = (query: string) => {
     const queryLower = query.toLowerCase().trim();
-    
     if (STATIC_TOPICS[queryLower]) {
        window.location.hash = `topic/${queryLower}`;
        return;
     }
-
     const isTopic = query.trim().split(/\s+/).length <= 2 && !query.includes('?');
     if (isTopic) {
       window.location.hash = `topic/${query}`;
@@ -217,22 +213,39 @@ export default function App() {
 
   const handleRetry = () => {
     setError(null);
-    // Navigate back to home or just refresh the search logic if query exists
     if (currentQuery) {
-       window.location.reload(); // Only hard reload if truly stuck, otherwise navigateToSearch might be better
+       window.location.reload(); 
     } else {
-       window.location.hash = '#home';
+       window.location.hash = '#ai';
     }
   };
 
-  // Render Content based on Page View
-  const renderPageContent = () => {
+  // Determine what Hero/Header content to show
+  const getHeroProps = () => {
+    if (activePage === 'home') return { title: 'Welcome Home', subtitle: 'The Principle Project', description: 'Applying ancient wisdom to modern life through community, scripture, and service.', showSearch: false };
+    if (activePage === 'sermons') return { title: 'Sermons', subtitle: 'Sunday Service', description: 'Join us as we dive deep into the Word of God.', showSearch: false };
+    if (activePage === 'ministry') return { title: 'Ministries', subtitle: 'Serve & Grow', description: 'Find your place in the body of Christ.', showSearch: false };
+    if (activePage === 'blog') return { title: 'The Blog', subtitle: 'Insights & News', description: 'Read the latest updates and theological musings.', showSearch: false };
+    if (activePage === 'get-involved') return { title: 'Get Involved', subtitle: 'Join the Mission', description: 'Volunteer your time and talents.', showSearch: false };
+    
+    // AI / Search Page (activePage === 'ai')
+    return { 
+      activeCategory: viewMode === 'category' ? categoryData : null,
+      showSearch: true 
+    };
+  };
+
+  const heroProps = getHeroProps();
+
+  // Render Content
+  const renderContent = () => {
+    if (activePage === 'home') return <HomePage />;
     if (activePage === 'sermons') return <SermonsPage />;
     if (activePage === 'ministry') return <MinistryPage />;
     if (activePage === 'blog') return <BlogPage />;
     if (activePage === 'get-involved') return <GetInvolvedPage />;
 
-    // Default: Search Engine (Biblical AI / Home)
+    // AI / Search Mode
     return (
       <>
          {isLoading && (
@@ -240,7 +253,6 @@ export default function App() {
               <Loader2 className="w-16 h-16 animate-spin mb-6 text-brand-500" />
               <h3 className="text-2xl font-serif font-bold text-gray-900 mb-2">Seeking Wisdom</h3>
               <p className="text-gray-500 font-medium">Consulting the principles for "{currentQuery}"...</p>
-              <p className="text-xs text-gray-400 mt-4">This new insight will be added to the database for future seekers.</p>
             </div>
           )}
 
@@ -252,12 +264,7 @@ export default function App() {
               <div>
                 <h3 className="font-bold text-red-900 text-lg">Unable to Retrieve Content</h3>
                 <p className="text-red-700 mt-1 leading-relaxed">{error}</p>
-                <button 
-                  onClick={handleRetry}
-                  className="mt-4 text-xs font-bold uppercase tracking-wider text-red-800 underline hover:text-red-900"
-                >
-                  Try Again
-                </button>
+                <button onClick={handleRetry} className="mt-4 text-xs font-bold uppercase tracking-wider text-red-800 underline hover:text-red-900">Try Again</button>
               </div>
             </div>
           )}
@@ -277,39 +284,19 @@ export default function App() {
     );
   };
 
-  // Determine if we should show the detailed Search Hero or a simpler Page Hero
-  // For now, we use the SearchHero for everything to maintain the requested "Static" feel, 
-  // but customized for specific pages.
-  const getHeroProps = () => {
-    if (activePage === 'sermons') return { title: 'Sermons', subtitle: 'Sunday Service', description: 'Join us as we dive deep into the Word of God.', activeCategory: { topic: 'Sermons' } as any };
-    if (activePage === 'ministry') return { title: 'Ministries', subtitle: 'Serve & Grow', description: 'Find your place in the body of Christ.', activeCategory: { topic: 'Ministries' } as any };
-    if (activePage === 'blog') return { title: 'The Blog', subtitle: 'Insights & News', description: 'Read the latest updates and theological musings.', activeCategory: { topic: 'Blog' } as any };
-    if (activePage === 'get-involved') return { title: 'Get Involved', subtitle: 'Join the Mission', description: 'Volunteer your time and talents.', activeCategory: { topic: 'Get Involved' } as any };
-    
-    // Default Search Engine state
-    return { 
-      activeCategory: viewMode === 'category' ? categoryData : null,
-      // If default home, no forced title (handled inside SearchSection)
-    };
-  };
-
-  const heroProps = getHeroProps();
-
   return (
     <div className="min-h-screen flex flex-col bg-gray-50 font-sans selection:bg-brand-500 selection:text-white">
-      <Header />
+      <Header activePage={activePage} />
       
       <SearchSection 
         onSearch={navigateToSearch} 
         isLoading={isLoading}
-        activeCategory={heroProps.activeCategory}
-        // We can override these if needed, but SearchSection handles activeCategory logic well.
-        // For static pages, we mock an activeCategory so the Hero looks like a Page Header.
+        {...heroProps}
       />
 
       <main className="flex-grow -mt-12 relative z-10">
         <div className="container mx-auto px-4 md:px-6 max-w-6xl pb-20">
-          {renderPageContent()}
+          {renderContent()}
         </div>
       </main>
       <Footer />
